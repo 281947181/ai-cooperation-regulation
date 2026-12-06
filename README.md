@@ -1,6 +1,6 @@
 # AI 协作规约仓库
 
-本仓库用于维护人与 AI Agent（主要是 ChatGPT + Codex）协作开发时的长期通用规约。
+本仓库用于维护人与 Codex 协作开发时的长期通用规约。
 
 它不是具体项目代码仓库，也不是单轮任务提示词仓库。
 
@@ -9,10 +9,10 @@
 本仓库只维护三类公开内容：
 
 1. `constitution.md`：个人顶层开发规约，适用于所有项目。
-2. `runtime.md`：AI Agent 运行规约，约束 Codex 等执行型 Agent 的完整工作方式，包括任务启动、代码修改、构建测试、Docker 运行态收尾、汇报、提交与推送。
-3. `tasks/`：任务设计与模板规约。用于约束单轮任务提示词的分级、粒度、阅读范围和结构；`tasks/contracts/` 只保存本规约项目自身需要远程恢复的 PERSISTED Contract。
+2. `runtime.md`：AI Agent 运行规约，约束 Codex 从需求判断到交付的工作方式，包括方案设计、代码修改、构建测试、Docker 运行态收尾、汇报、提交与推送。
+3. `tasks/`：任务与验收模板，用于明确每轮任务的目标、范围、通过条件和验证证据。`tasks/contracts/` 只保存本规约项目自身需要长期保留的正式任务约定。
 
-其中 `tasks/task-template.md` 同时包含任务分级、提示词粒度、按需阅读原则和单轮任务结构，是生成单轮开发任务提示词时的统一入口。
+使用 [任务模板](tasks/task-template.md) 明确工作范围，使用 [验收模板](tasks/acceptance-template.md) 记录结果。按任务大小选用必要章节。
 
 ## 不在本仓库维护的内容
 
@@ -53,38 +53,15 @@
 4. 在具体项目仓库根目录建立 `PROJECT_BASELINE.md`。
 5. 在具体项目仓库中建立 `docs/`，用于保存已验收历史事实、架构决策、专题设计和部署说明。
 
-单轮任务开始时：
+## Codex 工作流
 
-1. 先同步目标项目远程仓库最新代码。
-2. 读取本仓库的 `constitution.md` 和 `runtime.md`。
-3. 任务设计者按 `tasks/task-template.md` 判断 S、M、L 或 XL 等级，并据此确定提示词粒度、阅读范围、分析深度和验证范围。
-4. 根据任务等级，按最小必要原则读取具体项目仓库中的 `AGENTS.md`、`PROJECT_BASELINE.md` 和任务相关 `docs/`；不得机械全量读取。
-5. 使用 `tasks/task-template.md` 中与任务等级匹配的字段生成本轮任务提示词，不要求机械填写全部章节。
-6. 由 Codex 执行具体开发。
-7. Codex 完成后按 `runtime.md` 的完整要求汇报，包括 Docker 运行态判断与处理结果。
-8. ChatGPT 或人工进行验收。
-9. 验收通过后，由 ChatGPT 作为上一轮任务验收者和下一轮任务设计者，明确 `PROJECT_BASELINE.md` 的更新要求；需要 Codex 落地修改时，必须纳入下一轮或本轮收尾任务并提交推送。
+**先做对的事，再争取把事情做对。**
 
-## 核心原则
+1. Codex 先判断要解决的问题，按需读取项目规约和文档，明确最小方案、修改范围和通过条件。小任务可在当前聊天直接完成。
+2. 跨模块或涉及数据、权限、安全、线上运行的任务，先固定任务要求，再安排独立复核。需要改变目标、扩大已确认的范围或接受重大风险时，由用户决定。
+3. Codex 在约定范围内实施，运行必要测试，并检查文档和 Docker 运行态。需要远程交付时提交、推送，并确认本次交付的提交。
+4. 验收依据是原始要求、本次实际改动和验证证据。普通任务由 Codex 验收，高风险任务由用户或其指定验收者确认。通过后，如项目当前状态有变化，由 Codex 更新 `PROJECT_BASELINE.md`。
 
-先做对的事，再争取把事情做对。
+给用户看的方案和设计正文最多 1500 字，优先说明结论、理由、范围、风险和验证办法。用高中生能读懂的话，必要术语首次出现时用一句话说明。用户提出后再展开。
 
-## Regulation 2.0 工作流
-
-```text
-ChatGPT 需求判断/架构设计
-  → Task Contract（ID + Version + Hash + Locator）
-  → Codex 主代理
-  → 按需调度只读 Subagents
-  → Single Writer
-  → diff / test / Docker / docs
-  → commit + push
-  → Remote Git
-  → Acceptance Bridge
-  → ChatGPT 先恢复并校验原始 Contract
-  → 读取指定 Remote Commit
-  → Contract Acceptance
-  → PASS / REWORK / BLOCKED
-```
-
-Remote Git Commit 是实现事实源，Task Contract 是需求事实源；Codex 汇报只是索引和摘要。V1 推荐 `luna_explorer` 负责只读调查、`terra_reviewer` 负责只读独立预审，Codex 主代理保持唯一默认 Writer。自动验收由用户级 `$acceptance-bridge` Skill 执行；公开仓库只维护协议、模板与本项目 PERSISTED Contract，私人对话 URL、Project ID、Cookie、Token、浏览器会话和 SQLite 状态只保存在用户本地。
+旧验收桥已退出默认流程。已签发且明确要求使用旧桥的任务按 [兼容说明](runtime.md#193-旧验收桥兼容) 处理。历史任务和验收证据继续保留。

@@ -1,23 +1,8 @@
 # 任务验收模板
 
-本模板用于 ChatGPT 或人工在 Codex 完成开发后进行验收。
+Codex 可用本模板对普通任务验收。跨模块任务安排独立复核，涉及数据、权限、安全、线上运行的高风险任务由用户或其指定验收者确认。小任务简要记录通过条件、验证证据和结论即可。
 
-验收时必须同时核对：
-
-```text
-constitution.md
-runtime.md
-AGENTS.md
-PROJECT_BASELINE.md
-docs/ 中与本轮任务相关的已验收文档
-本轮任务 Prompt
-Codex 汇报内容
-远程仓库最新提交
-```
-
-本模板不重复长期规约，只提供验收检查结构。
-
----
+验收对照原始要求、实际改动和验证证据，按需查阅项目文档。远程交付检查本次指定提交，仅本地任务检查实际改动，只读任务检查证据及允许动作。
 
 ## 1. 基本信息
 
@@ -32,7 +17,7 @@ Push 状态：已推送 / 未推送 / 不适用
 验收人：{{reviewer}}
 ```
 
-## 1.1 Task Contract 与 Acceptance 身份
+## 1.1 正式任务与交付身份（适用时）
 
 ```text
 Task Contract ID：{{task_contract_id}}
@@ -41,45 +26,22 @@ Task Contract Hash：{{task_contract_hash}}
 Task Contract Locator：{{task_contract_locator}}
 Task Mode：{{investigation | implementation | validation | mixed}}
 Contract Resolution：FOUND_EXACT / NOT_FOUND / AMBIGUOUS / HASH_MISMATCH
-Review ID：{{task_contract_id}}/{{percent-encoded-branch}}/{{commit-full-sha}}
+验收版本：{{指定提交或本地改动标识}}
 ```
 
-验收必须先恢复原始 Contract 并校验 Hash。只有 `FOUND_EXACT` 且 Hash 匹配，才能读取 Remote Git Commit 进入实现验收；其余状态直接 `BLOCKED`。
+正式任务先恢复原始约定并校验 Hash。共享复核时，必须能从复核者可访问的位置恢复完整原文。原文缺失、有歧义或校验不一致时，记录为受阻，等待原文恢复或新版本确认。远程交付需核对仓库、目标分支和本次指定提交。
 
-### 1.1.1 Locator 可解析性前置门禁
-
-在 Contract Resolution 中，验收者必须先判断 `task_contract_locator` 是否属于**验收目标可独立访问的共享事实源**。该判断先于实现代码检查，且不得用 Codex 汇报摘要、记忆或当前聊天中的二手描述代替原 Contract。
-
-以下情况必须判定为不可接受的 Locator：
-
-- `/Users/...`、`/tmp/...`、`~/...`、`C:\...` 等 Codex 本机路径。
-- `.codex/attachments/`、临时粘贴文件、下载目录、会话附件缓存等执行机私有位置。
-- `localhost`、`127.0.0.1`、本机端口、浏览器本地存储或临时 HTTP 服务。
-- 只能在原聊天 UI、原浏览器会话或原运行时中解释的 opaque ID。
-- 任何不能由当前验收目标重新读取完整原始 Contract 源文本的位置。
-
-当 `acceptance_bridge=required` 时，Contract 应为 `PERSISTED`，且 Locator 指向可读取的远程持久化事实源。推荐形式为 `git://<owner>/<repo>/<ref>/tasks/contracts/<task_contract_id>.md`，优先使用不可变 commit SHA 作为 `<ref>`。
-
-若 Request 已经到达验收目标但 Locator 属于上述本地/临时位置，则：
-
-1. `contract_resolution` 必须为 `NOT_FOUND`，最终 `verdict` 必须为 `BLOCKED`。
-2. `issues` 必须明确指出这是 Contract 交接/签发阶段的 Locator 可移植性错误，不得描述为实现代码失败。
-3. 不得继续执行 Implementation Inspection，也不得根据 Codex 汇报反推需求。
-4. 若能够取得**完全相同的原始 Contract 源文本**，应原样持久化到共享事实源并重新验收；若无法精确恢复原文，则必须签发新的 Version 和 Hash。
-
-正常流程中，这类问题应在 Task Contract 签发门禁和 Codex Implementation 前置门禁中被拦截，不应等到提交代码后才暴露。
-
-## 1.2 Multi-Agent 核对
+## 1.2 独立复核（适用时）
 
 ```text
-是否使用 Subagent：是 / 否
+复核者和方式：{{reviewer_and_method}}
 是否符合 Contract 允许范围：是 / 否 / 不适用
 是否存在未经授权的 Subagent 写入：是 / 否
 是否存在多个 Agent 并行修改共享源码：是 / 否
 Codex 主代理是否检查最终 diff：是 / 否 / 无法确认
 Codex 主代理是否执行最终验证：是 / 否 / 无法确认
-Subagent 重大风险是否闭环：是 / 否 / 不适用
-Terra Reviewer findings 是否已处理或解释：是 / 否 / 不适用
+复核发现及处理：{{findings_and_actions}}
+高风险任务是否经用户或指定验收者确认：是 / 否 / 不适用
 ```
 
 ## 2. 远程协作基线核对
@@ -91,7 +53,7 @@ Terra Reviewer findings 是否已处理或解释：是 / 否 / 不适用
 远程分支是否包含本轮提交：是 / 否 / 无法确认
 ```
 
-如果未推送到远程仓库，默认不视为可交接完成状态，除非本轮任务明确声明“不提交”“不推送”或“仅本地临时验证”。
+需要远程交付时，确认目标分支包含本轮指定提交。只读或明确约定仅本地交付的任务，推送项填“不适用”。
 
 ## 3. 项目文档基线核对
 
@@ -227,7 +189,7 @@ Docker 配置校验：通过 / 未通过 / 未执行 / 不适用
 
 ## 11. PROJECT_BASELINE.md 动态维护核对
 
-验收者必须判断本轮任务是否改变当前阶段动态基线。
+验收者判断本轮是否改变项目当前状态。通过后由 Codex 按验收结论处理 `PROJECT_BASELINE.md`，记录新的已验收事实和后续需要的信息。
 
 ```text
 本轮是否改变当前阶段目标：是 / 否 / 无法确认
@@ -269,48 +231,14 @@ PROJECT_BASELINE.md 更新要求：
 ## 13. 验收结论
 
 ```text
-验收结论：通过 / 退回修改 / 暂缓合并
+验收结论：通过 / 需修改 / 受阻
 原因：{{acceptance_result_reason}}
 后续动作：{{next_action}}
 ```
 
-如果验收通过，后续动作必须说明下一轮是否以更新后的 `PROJECT_BASELINE.md` 为输入。
+如果验收通过且需要更新基线，记录更新方式和对应交付版本。
 
-## 13.1 机器可识别结果
-
-```text
-[CODEX_ACCEPTANCE_RESULT]
-protocol_version: {{版本}}
-task_contract_id: {{id}}
-task_contract_version: {{version}}
-task_contract_hash: {{hash}}
-review_id: {{review_id}}
-repository: {{canonical repository key}}
-branch: {{exact branch}}
-commit: {{40-character lowercase Git SHA}}
-contract_resolution: FOUND_EXACT | NOT_FOUND | AMBIGUOUS | HASH_MISMATCH
-commit_resolution: FOUND | NOT_FOUND | MISMATCH
-verdict: PASS | REWORK | BLOCKED
-contract_checks:
-  AC-01: PASS | FAIL | PARTIAL
-  AC-N: PASS | FAIL | PARTIAL
-issues:
-  - {{issue_or_empty}}
-next_action: {{动作}}
-```
-
-验收分为 Contract Resolution、Implementation Inspection、Contract Compliance Acceptance 三阶段。`PASS` 不能由 Terra Review 替代；`REWORK` 和 `BLOCKED` 在 V1 默认停止自动执行，禁止无限返工循环。
-
-Bridge 未能取得有效响应时，不生成上述 ChatGPT Result；由本地 Bridge 单独记录：
-
-```text
-[CODEX_ACCEPTANCE_BRIDGE_STATUS]
-protocol_version: {{版本}}
-review_id: {{review_id}}
-bridge_status: DELIVERY_FAILED | RESPONSE_TIMEOUT | INVALID_RESPONSE | IDENTITY_MISMATCH | TARGET_NOT_FOUND
- evidence: {{错误或超时证据}}
-next_action: {{动作}}
-```
+旧验收桥任务的结果字段以 [旧版验收模板](https://github.com/281947181/ai-cooperation-regulation/blob/5b29987ca3712f2cf0a5d58b00f77fee823f3fad/tasks/acceptance-template.md) 为准。
 
 ## 14. 退回修改要求
 

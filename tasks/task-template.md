@@ -1,6 +1,6 @@
 # 单轮任务模板
 
-本模板用于生成具体项目中的单轮任务提示词，同时约束任务分级、提示词粒度、阅读范围和验证范围。
+Codex 用本模板明确单轮任务的目标、范围和通过条件。普通小任务可以在当前聊天直接确认，正式任务用本模板记录可追溯的原始要求。
 
 具体任务 Prompt 不保存在本规约仓库中，应保存在目标项目自己的文档或任务记录中。
 
@@ -14,7 +14,7 @@
 
 生成任务提示词前，必须先判断任务等级，再决定使用本模板中的哪些部分。
 
-任务等级由实际影响范围决定，不由描述字数、用户语气或模板名称决定。无法确定时，优先按较小等级设计；只有发现明确的跨模块影响后，才允许升级等级并说明理由。
+任务等级由实际影响范围决定，不由描述字数、用户语气或模板名称决定。无法确定时，优先按较小等级设计；发现跨模块影响，或数据、权限、安全、线上运行等风险时，说明证据并重新判断等级。
 
 ### 1.1 S 级：微小修改
 
@@ -69,16 +69,11 @@ XL 级才允许默认考虑全仓分析、全量依赖分析、大型测试矩�
 
 禁止将普通 Bug、局部页面、单模块功能或单文件修改标记为 XL 级。
 
-### 1.5 提示词长度参考
+### 1.5 篇幅
 
-以下区间用于检查任务复杂度，不是要求凑字数：
+给用户看的方案和设计正文最多 1500 字，所有任务等级均适用。先写结论、理由、范围、主要风险和验证办法。用高中生能读懂的话，必要术语首次出现时用一句话解释。用户提出后再展开。
 
-- S：通常 50～200 字。
-- M：通常 300～800 字。
-- L：通常 1000～3000 字。
-- XL：仅在真正的架构任务中使用完整模板，长度按必要内容确定。
-
-内容完整性优先于字数限制。存在关键安全、数据、兼容性或生产运行风险时可以超出区间，但不得借此恢复机械套用大型模板。
+任务记录按需写入实施和验收所需的内容。小任务通常只需几句话。
 
 ## 2. 按需阅读与最小必要原则
 
@@ -115,15 +110,15 @@ runtime.md
 任务类型：{{feature | bugfix | refactor | docs | deploy | investigation | other}}
 ```
 
-## 4.1 Task Contract（正式任务可用）
+## 4.1 Task Contract（正式任务）
 
-L、XL、高风险 M 或需要多 Agent 时，任务必须提供以下身份字段；简单 S/M 可按需省略：
+L、XL、高风险或需要多 Agent 时，任务必须记录以下字段。其他任务按需使用。
 
 ```text
 task_contract_id: {{PROJECT-YYYYMMDD-序号}}
 task_contract_version: {{整数}}
 task_contract_hash: {{SHA-256，排除本字段自身}}
-issuer: ChatGPT
+issuer: {{记录已确认要求的用户或 Codex}}
 project: {{project_name}}
 repository: {{project_repository}}
 target_branch: {{target_branch}}
@@ -136,7 +131,7 @@ execution_reasoning: {{实际 reasoning}}
 execution_speed: {{standard | fast}}
 ```
 
-`id` 是业务任务稳定身份，`version` 是合同版本，`hash` 绑定该版本正文。Codex 不得自行修改身份字段。`INLINE` 依赖可精确恢复的原始上下文，`PERSISTED` 将合同保存于目标项目的任务记录中；无法精确恢复时不得继续验收。
+`id` 是业务任务稳定身份，`version` 是合同版本，`hash` 绑定该版本正文。定稿后保留原版本。目标、边界或通过条件变化须先由用户确认，再记录新版本并计算新的校验值。`INLINE` 依赖可精确恢复的原始上下文，`PERSISTED` 将合同保存于目标项目的任务记录中；无法精确恢复时不得继续验收。
 
 ### 4.1.1 Task Contract Hash canonicalization
 
@@ -151,45 +146,13 @@ Hash 输入是 Contract Issuer 最终签发的**完整 Markdown Task Contract �
 
 缺少该字段、出现重复字段或无法按上述规则唯一定位时，Issuer 不得签发，Consumer 必须将 Contract Resolution 判为 `HASH_MISMATCH`。唯一 Bootstrap 豁免固定为 `task_contract_id=AICR-20260808-001`、`task_contract_version=1` 且 `task_contract_hash=BOOTSTRAP-NOT-ENFORCED`；任何其他 ID、Version 或 Hash 均不得声明或继承该豁免。
 
-### 4.1.2 Task Contract Locator 可移植性与共享可解析性
+### 4.1.2 原文位置与独立复核
 
-`task_contract_locator` 是 Contract Acceptance 的跨执行环境接口，不是 Codex 本机的文件提示。只要任务启用 Acceptance Bridge，Locator 就必须满足“验收目标可独立解析”：在不访问 Codex 本机文件系统、临时附件目录、浏览器缓存或原执行会话私有状态的前提下，验收目标能够仅依据 Locator 恢复**完全相同的原始 Contract 源文本**并校验 Hash。
+实施前确认能从记录的位置恢复完整原文，并重新算出同一个 Hash。使用另一个聊天、工作区或验收者时，必须由对方也能访问该位置。仅当前执行机可读的路径、临时附件、浏览器缓存或只有原聊天能解释的编号，不能作为跨环境的共享位置。
 
-以下 Locator 在 `acceptance_bridge=required | optional` 时一律禁止：
+需要共享时，优先使用 `PERSISTED`，把约定放在验收者有权访问的项目记录里，使用固定版本或指定提交定位。历史约定继续通过原版本追溯，原文找不到时不能从执行汇报还原。需重新约定时，记录新版本和校验值。
 
-- Codex 本机绝对或相对文件路径，例如 `/Users/...`、`/tmp/...`、`~/...`、`C:\...`。
-- `.codex/attachments/`、临时粘贴文件、下载目录、会话附件缓存等仅当前执行机可见的位置。
-- `localhost`、`127.0.0.1`、本机端口、浏览器本地存储、临时 HTTP 服务。
-- 仅当前聊天 UI、浏览器会话或私有运行时才能解释的 opaque ID；不得把“当前上下文里能看到”误当成跨环境可解析。
-- 任何无法由验收目标重新读取并取得原始字节级正文的说明性位置。
-
-自动验收的默认策略如下：
-
-1. `acceptance_bridge=required` 时，Contract **必须使用 `PERSISTED`**，并在 Codex 开始实现前持久化到验收目标可读取的远程事实源；不得使用依赖本地附件或仅原会话上下文的 `INLINE`。
-2. 推荐将 Contract 保存到目标项目仓库的 `tasks/contracts/<task_contract_id>.md`，Locator 使用可由验收目标读取的远程 Git 位置，例如 `git://<owner>/<repo>/<ref>/tasks/contracts/<task_contract_id>.md`。
-3. 优先使用不可变 commit SHA 作为 `<ref>`；如使用分支名，合同文件在签发后必须视为 immutable，不得覆盖原版本。发生正文变化时必须增加 `task_contract_version`、重新计算 Hash，并使用新的可追溯文件或版本位置。
-4. `acceptance_bridge=optional` 仅在 Issuer 能确认验收目标具有同一稳定共享事实源时才允许 `INLINE`；不能确认时同样必须转为 `PERSISTED`。
-5. Contract 必须先完成持久化和可解析性确认，再签发给 Codex；禁止“先让 Codex 开发，结束时再补 Locator”。
-
-签发门禁：ChatGPT/其他 Issuer 在生成正式 Task Contract 时必须检查 Locator 类型和验收目标可访问性。若 Locator 只在执行机本地存在，不得签发带 `required` 或 `optional` Acceptance Bridge 的 Contract。
-
-执行门禁：Codex 在开始 Implementation 前必须检查 `contract_mode`、`acceptance_bridge` 和 `task_contract_locator` 的组合。发现上述禁止 Locator、`required + INLINE`、或远程 Locator 无法读取时，必须立即停止实现并汇报 `CONTRACT_LOCATOR_INVALID` / `CONTRACT_LOCATOR_UNRESOLVABLE`；不得等到代码提交后才把必然 `BLOCKED` 的请求发送给验收目标。
-
-修复既有无效 Locator 时，不得依据 Codex 汇报摘要重建 Contract。若仍能取得**完全相同的原始 Contract 源文本**，可以原样持久化到共享事实源并保持原 Version/Hash；若原始正文已经无法精确恢复，必须签发新 Version 和新 Hash，不得伪装成原 Contract。
-
-### 4.1.3 Acceptance Bridge 控制（按需）
-
-需要自动交付 ChatGPT 验收时，Task Contract 增加：
-
-```text
-acceptance_bridge: required | optional | disabled
-acceptance_target_key: <canonical repository key>
-acceptance_response_timeout_seconds: <positive integer>
-```
-
-只有 `required` 才把 `$acceptance-bridge` 取得有效 Result 作为闭环条件。`optional` 失败时可以回退人工交付但必须明确报告；`disabled` 不得自动发送。Target key 必须是精确规范化 key，不得写私人 conversation URL、Project ID 或浏览器会话信息。
-
-在调用 `$acceptance-bridge` 前还必须执行 Locator Preflight：确认 Locator 满足 4.1.2，且 `PERSISTED` Contract 当前可从共享事实源读取并按 4.1.1 重新计算得到请求中的 `task_contract_hash`。Preflight 失败时不得发送 Acceptance Request，应先修复 Contract 可解析性；这属于交接协议错误，不属于实现代码验收失败。
+跨模块或高风险任务写明独立复核方式。涉及数据、权限、安全或线上运行的高风险任务同时写明由用户或其指定验收者确认。仍明确要求旧验收桥的已签发任务，参照 [旧验收桥兼容](../runtime.md#193-旧验收桥兼容)。
 
 ## 5. 任务背景
 
@@ -271,7 +234,7 @@ S 级任务无必要背景时可省略。其他等级只保留理解本轮任务
 
 ## 13. 交付要求
 
-除非本轮任务明确声明“不提交”“不推送”或“仅本地临时验证”，否则 Codex 必须：
+远程项目的开发任务默认按下列步骤交付。只读任务和明确约定仅本地交付的任务按各自边界执行。
 
 ```text
 1. 开始前基于远程仓库最新代码。
@@ -280,7 +243,7 @@ S 级任务无必要背景时可省略。其他等级只保留理解本轮任务
 4. 汇报 commit hash、提交消息和 push 结果。
 ```
 
-未推送到远程仓库的修改，不视为 ChatGPT 与 Codex 之间可交接的完成状态。
+确认本轮指定提交已进入目标远程分支后，记录交付结果。
 
 ## 14. Codex 汇报要求
 

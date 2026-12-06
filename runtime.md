@@ -1,12 +1,12 @@
 # AI Agent 运行规约
 
-本文约束 Codex 等执行型 Agent 的实际工作方式。目标是把 `constitution.md` 中的原则落实为可执行步骤，减少无效上下文消耗、降低误改风险、提高任务可验收性。
+本文约束 Codex 从需求判断、设计到开发、验证和交付的工作方式。目标是把 `constitution.md` 中的原则落实为可执行步骤，减少无效上下文消耗、降低误改风险、提高任务可验收性。
 
 ## 1. 运行定位
 
-Codex 是执行者，不是最终设计者。
+Codex 在同一工作流内判断需求、设计方案、实施、验证和交付。目标变化、扩大已确认的范围和重大风险取舍由用户决定。
 
-花些时间深入思考；codex不需要通过评论频道汇报进度。
+花些时间深入思考。日常进度无需通过评论频道汇报。
 
 Codex 必须根据以下输入执行任务：
 
@@ -122,7 +122,7 @@ Codex 不能仅凭 Prompt 自动切换本次请求的模型、推理强度或响
 
 ## 3. 启动流程
 
-每轮任务开始时，必须按顺序执行：
+每轮先判断用户要的是咨询、只读调查、验收还是实施。涉及远程交付的开发任务按以下顺序开始。只读任务按需读取，不执行会改变工作区的同步或交付动作。
 
 1. 确认当前仓库和分支。
 2. 检查工作区是否干净。
@@ -130,9 +130,9 @@ Codex 不能仅凭 Prompt 自动切换本次请求的模型、推理强度或响
 4. 执行 `git pull --ff-only` 同步当前分支。
 5. 阅读本轮任务要求。
 6. 阅读外部规约仓库中的 `constitution.md` 和 `runtime.md`。
-7. 按 Task Contract 的 `task_mode` 和 `read_scope` 阅读当前项目根目录的 `AGENTS.md`、`PROJECT_BASELINE.md` 及相关 `docs/`；S 级或只读调查不需要无条件读取无关项目文档。
-10. 制定最小执行计划。
-11. 按本文件“模型资源调度规范”判断当前配置是否匹配任务复杂度。
+7. 按任务模式和阅读范围，查阅项目根目录的 `AGENTS.md`、`PROJECT_BASELINE.md` 和直接相关的 `docs/`。
+8. 明确目标、最小正确方案、修改边界和通过条件。需要正式任务约定时，按第 19 节在实施前固定原始要求。
+9. 按本文件“模型资源调度规范”判断当前配置是否匹配任务复杂度。
 
 如果工作区存在未提交修改，必须先说明，不得直接覆盖。
 
@@ -158,7 +158,7 @@ Codex 不能仅凭 Prompt 自动切换本次请求的模型、推理强度或响
 4. 已经稳定并通过验收的长期事实，应沉淀到 `docs/`，`PROJECT_BASELINE.md` 中只保留摘要或索引。
 5. 不得把临时排查过程、未验证猜测、一次性日志和未验收结论写入 `PROJECT_BASELINE.md`。
 
-当 ChatGPT 已在验收结论中给出 `PROJECT_BASELINE.md` 更新要求时，Codex 必须按要求落地修改；如果认为更新内容与代码实际不一致，必须先汇报冲突，不得擅自改写基线事实。
+Codex 根据验收证据更新发生变化的基线。需要用户验收的事项以用户或其指定验收者的结论为准。若更新要求与实际证据冲突，先说明冲突。基线更新随本轮收尾交付，或在获得授权后作为后续任务交付。若收尾又改变实现，必须对新的实际交付提交重新核对受影响的验收项。
 
 ## 5. 搜索策略
 
@@ -403,7 +403,7 @@ docker compose logs 受影响服务 --tail=100
 
 ## 15. 提交与推送规范
 
-除非任务明确声明“不提交”“不推送”或“仅本地临时验证”，否则任务完成后必须提交并推送远程仓库。
+远程项目的开发任务完成后，默认提交并推送。只读任务和明确约定仅本地交付的任务按各自边界执行。
 
 默认执行顺序：
 
@@ -415,7 +415,7 @@ git commit
 git push
 ```
 
-不得仅 commit 不 push。未推送到远程仓库的修改，不视为 ChatGPT 与 Codex 之间可交接的完成状态。
+需要远程交付时，必须确认目标远程分支包含本轮提交，才能报告已交付。
 
 提交消息使用中文，建议格式：
 
@@ -438,39 +438,15 @@ git push
 
 ## 16. 汇报规范
 
-Codex 完成任务后，必须按以下结构汇报：
+给用户看的方案和设计正文最多 1500 字。先写结论和理由，再说明范围、风险和验证办法。用高中生能读懂的话，必要术语首次出现时用一句话解释。用户提出后再展开。
 
-```text
-一、任务结论
-说明任务是否完成；涉及 Docker 运行态但未完成部署和运行态验证时，不得汇报整体完成。
+交付汇报写清三件事：
 
-二、主要修改
-列出修改文件和修改内容。
+1. **结果**：完成了什么，主要改动在哪里，是否已经验收和交付。
+2. **验证**：关键测试或检查及其结果。说明是否影响 Docker 运行态和判断依据。有影响时列出实际处理与验证。发生项目基线更新时注明位置。需要远程交付时给出提交、提交消息和推送结果。
+3. **待处理事项**：列出未验证项、未解决风险、受阻原因和需要用户决定的事。没有待处理事项时可以省略。
 
-三、实现说明
-说明关键设计和实现方式。
-
-四、验证结果
-列出执行过的命令、测试、构建和结果。
-
-五、影响范围
-说明可能影响的模块、接口、数据或部署。
-
-六、Docker 运行态处理
-说明本轮是否涉及 Docker 运行态及判断依据。
-如涉及，说明受影响服务、容器、挂载或镜像路径，实际执行的文件更新、镜像构建、重启或重新创建动作，以及状态、日志、健康检查和冒烟验证结果。
-如未执行，说明原因、风险和人工后续命令。
-如不涉及，明确写明“不涉及 Docker 运行态，无需更新挂载文件或重启容器”。
-
-七、风险与遗留问题
-说明未验证项、潜在风险和建议后续动作。
-
-八、PROJECT_BASELINE.md 处理
-说明是否需要更新当前阶段动态基线；如果已更新，列出更新内容；如果未更新，说明原因。
-
-九、提交与推送信息
-给出 commit hash、提交消息和 push 结果。
-```
+影响 Docker 运行态且尚未完成更新和验证时，按第 10 节报告实际完成状态。
 
 ## 17. 禁止行为
 
@@ -518,83 +494,27 @@ Codex 主代理
 Codex 主代理：唯一默认源码 Writer、最终集成者
 ```
 
-Subagent 不得修改应用源码、业务配置或 Git 历史，不得 `git add/commit/push`，不得扩大 Contract。第一阶段不创建或启用 `luna_patcher`。Terra Review 是代码正确性预审，不能替代 ChatGPT 的 Contract Acceptance。
+Subagent 不得修改应用源码、业务配置或 Git 历史，不得 `git add/commit/push`，不得扩大 Contract。第一阶段不创建或启用 `luna_patcher`。代码正确性预审只覆盖验收的一部分。独立复核需检查原始要求和证据，高风险任务还须由用户或其指定验收者确认。
 
 ### 18.4 主代理最终集成清单
 
 任务结束前主代理必须确认 `git status --short`、`git diff --stat`、目标 diff、无关修改、最终测试/构建、Docker 运行态、文档与 `PROJECT_BASELINE`、commit 和 push。Subagent 报告成功不能替代主代理最终验证。
 
-## 19. Task Contract 与 Acceptance Bridge
+## 19. 任务约定与验收
 
-### 19.1 合同身份与事实源
+### 19.1 固定任务要求
 
-正式 Task Contract 至少包含 `task_contract_id`、`task_contract_version`、`task_contract_hash`、`issuer`、`project`、`repository`、`target_branch`、`task_level`、`contract_mode` 和 `task_contract_locator`。ID 是业务任务稳定身份，Version 是版本，Hash 是正文绑定。Hash 必须严格使用 `tasks/task-template.md` 的完整 Markdown canonicalization 算法计算；Codex 不得自行改写身份字段。
+小任务可以用当前聊天中明确的目标、范围和通过条件作为原始要求。L、XL、高风险或使用多 Agent 的任务按 [任务模板](tasks/task-template.md) 在实施前固定正式任务约定（Task Contract），记录任务编号、版本、原文校验值、原文位置和允许的动作。Codex 可根据已确认要求起草并记录。需改变目标、扩大确认范围或接受重大风险时，先取得用户决定，再记录新版本及其校验值。
 
-`INLINE` 必须通过 locator 精确恢复原始上下文；`PERSISTED` 可将具体合同存入目标项目任务记录（例如 `tasks/contracts/<id>.md`），公共规约仓库只定义规范，不保存其他项目合同。Locator 不得伪造不稳定的对话 URL。
+需要跨聊天、跨工作区或由其他人复核时，实施前确认复核者能从共享位置重新读取同一版本的原文。正式约定必须可以按原文校验，执行汇报只能用来定位证据。
 
-### 19.2 Acceptance Bridge 顺序
+### 19.2 验收与交付
 
-实现、最终验证、Docker 收尾、文档判断、commit、push 并确认远程包含当前 HEAD 后，才能发送：
+1. 先找回原始要求。正式任务核对编号、版本和原文校验值。无法确定原文时，记录阻塞原因。
+2. 检查本次交付的指定提交及其差异、测试、运行验证和相关文档。远程交付需确认指定分支包含该提交。仅本地任务检查实际改动，只读任务核对证据与允许动作。
+3. 对照通过条件逐项给出证据和结论。普通任务由 Codex 验收。跨模块任务安排独立复核；涉及数据、权限、安全、线上运行等高风险任务，还需由用户或其指定验收者确认。独立复核可以在 Codex 内使用可用且获准的只读方式，也可以由指定人员完成。
+4. 使用 [验收模板](tasks/acceptance-template.md) 按需记录通过、需修改或受阻。边界内可修复的问题由 Codex 修复并重新验证；扩大范围或改变目标须先由用户决定。验收通过后按第 4 节处理项目基线。
 
-Task Contract 可通过以下字段控制自动验收：
+### 19.3 旧验收桥兼容
 
-```text
-acceptance_bridge: required | optional | disabled
-acceptance_target_key: <canonical repository key>
-acceptance_response_timeout_seconds: <positive integer>
-```
-
-`required` 将取得身份匹配的有效 Result 作为任务闭环条件；`optional` 允许 Bridge 失败后明确回退人工交付；`disabled` 禁止自动发送。`acceptance_target_key` 必须与请求 repository 的规范化 key 及本地唯一启用映射完全一致，不得模糊匹配。
-
-```text
-[CODEX_ACCEPTANCE_REQUEST]
-protocol_version: 1
-task_contract_id:
-task_contract_version:
-task_contract_hash:
-task_contract_mode:  # 值取自 Contract 的 contract_mode 字段
-task_contract_locator:
-review_id: <TaskContractID>/<percent-encoded-branch>/<commit-full-sha>
-repository:
-branch:
-commit:
-task_title:
-task_level:
-codex_result:
-主要修改:
-最终验证:
-Docker运行态:
-PROJECT_BASELINE:
-已知风险:
-```
-
-Codex 汇报不得重新定义 Contract。ChatGPT 收到请求后必须依次执行：
-
-1. Contract Resolution：读取 ID、Version、Locator，恢复原始需求/目标/非目标/范围/验收标准/风险/Agent 边界并校验 Hash。
-2. Implementation Inspection：读取指定 Remote Git Commit 的 commit、diff、代码、测试、配置、Docker 和文档。
-3. Contract Compliance Acceptance：逐条把实现映射回原 Contract。
-
-Resolution 状态统一为 `FOUND_EXACT`、`NOT_FOUND`、`AMBIGUOUS`、`HASH_MISMATCH`；后三者均为 `BLOCKED`，不得凭记忆继续验收。需求事实源是 Task Contract，实现事实源是指定 Remote Git Commit，Codex 汇报只是摘要。
-
-Commit Resolution 状态统一为：`FOUND` 表示远程指定分支包含并可读取该提交；`NOT_FOUND` 表示提交不存在或不可读取；`MISMATCH` 表示提交存在，但与请求中的仓库、分支或 `review_id` 身份不一致。后两者均使最终 verdict 为 `BLOCKED`。
-
-`review_id` 中分支名按 UTF-8 字节进行 RFC 3986 percent-encoding，斜杠必须编码为 `%2F`；commit 使用 40 位小写完整 Git SHA。该规则避免含 `/` 的分支名产生解析歧义，并使幂等键与提交身份唯一绑定。
-
-### 19.3 结果与自动化边界
-
-有效的 ChatGPT 验收响应使用 `[CODEX_ACCEPTANCE_RESULT]`，至少包含 `protocol_version`、合同身份、`review_id`、`repository`、`branch`、`commit`、`contract_resolution`、`commit_resolution`、`verdict`、`contract_checks`、`issues` 和 `next_action`。其中 `verdict` 只允许 `PASS`、`REWORK`、`BLOCKED`。repository、branch、commit 及 `review_id` 必须同时与 Request 身份匹配，不能仅凭 `commit_resolution` 推断。
-
-Acceptance 状态语义固定如下：
-
-- `PASS`：Contract 与指定 Remote Git Commit 均已解析，所有必须验收项满足，可以进入项目基线。
-- `REWORK`：Contract 有效且提交可读取，但实现存在必须修复的合同不符合项；V1 停止自动执行，等待明确返工指令。
-- `BLOCKED`：无法进行有效验收，例如 Contract 未找到、有歧义、Hash 不一致、指定提交不存在或身份无法绑定。
-- `DELIVERY_FAILED`：Git 交付已经完成，但 Acceptance Request 未成功送达固定 ChatGPT 验收目标。
-- `RESPONSE_TIMEOUT`：请求已确认送达，但在自动化允许窗口内未取得有效 Acceptance Result。
-- `INVALID_RESPONSE`：收到响应，但协议、`review_id`、Contract 身份或必要字段无法匹配本次请求。
-- `IDENTITY_MISMATCH`：同一 `review_id` 对应不同 Request Digest，或响应中的 repository、branch、commit、Contract 身份与已准备请求冲突。
-- `TARGET_NOT_FOUND`：不存在唯一启用的精确 repository 映射，或固定 ChatGPT 目标身份验证失败。
-
-以上 Bridge 失败状态由本地生成，不是 ChatGPT 的 `verdict`，也不得伪造 `[CODEX_ACCEPTANCE_RESULT]`。Bridge 记录至少保存 `protocol_version`、`review_id`、请求时间、`bridge_status`、错误证据和后续动作；只有收到身份匹配、协议有效的响应后，才能解析并持久化 ChatGPT verdict。V1 中 `REWORK`、`BLOCKED` 或任一 Bridge 失败状态都停止自动执行，禁止无人控制的无限返工循环。
-
-自动交付与回收由用户级 `$acceptance-bridge` Skill 执行。确定性 repository 规范化、Request Digest、SQLite 幂等状态和 Result 校验必须由 Skill 脚本承担；浏览器只负责一次性绑定、固定 URL 身份验证、单次送达确认和有界结果回收。私人 target 与状态只保存在 `~/.codex/review-bridge/`，不得写入 Git。发送后必须从实际渲染的用户消息确认同一 `review_id`；`SENT`、`DELIVERED` 或 `RESPONSE_TIMEOUT` 恢复时先查固定对话，禁止直接重发。
+新任务走本节的验收流程。已签发且明确启用旧验收桥的任务，按 [旧版运行规约](https://github.com/281947181/ai-cooperation-regulation/blob/5b29987ca3712f2cf0a5d58b00f77fee823f3fad/runtime.md#19-task-contract-与-acceptance-bridge)、[旧版任务模板](https://github.com/281947181/ai-cooperation-regulation/blob/5b29987ca3712f2cf0a5d58b00f77fee823f3fad/tasks/task-template.md) 和 [旧版验收模板](https://github.com/281947181/ai-cooperation-regulation/blob/5b29987ca3712f2cf0a5d58b00f77fee823f3fad/tasks/acceptance-template.md) 处理。现有验收条件继续有效，切换方式须先与用户确认并记录。历史任务和证据按原版本追溯。
