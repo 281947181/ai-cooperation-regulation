@@ -174,7 +174,7 @@ Compose 文件应尽量做到：
 
 没有验证依据的“已完成”不被视为完成。
 
-具体汇报结构由 `runtime.md` 和 `tasks/acceptance-template.md` 约束。
+具体汇报和验收方式见 `runtime.md`。
 
 ## 13. Codex 协作流程
 
