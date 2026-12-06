@@ -516,9 +516,3 @@ Subagent 不得修改应用源码、业务配置或 Git 历史，不得 `git add
 2. 检查本次交付的指定提交及其差异、测试、运行验证和相关文档。远程交付需确认指定分支包含该提交。仅本地任务检查实际改动，只读任务核对证据与允许动作。
 3. 对照通过条件逐项给出证据和结论。普通任务由 Codex 验收。跨模块任务安排独立复核；涉及数据、权限、安全、线上运行等高风险任务，还需由用户或其指定验收者确认。独立复核可以在 Codex 内使用可用且获准的只读方式，也可以由指定人员完成。
 4. 给出通过、需修改或受阻的结论，附上关键证据和未解决事项。只有后续接手、复核或追溯需要时，才把结论写入项目文件。边界内的问题修复后重新验证。扩大范围或改变目标须先由用户决定。通过后按第 4 节处理项目基线。
-
-### 19.3 旧验收桥兼容
-
-新任务走本节的验收流程。已签发且明确启用旧验收桥的任务，按 [旧版运行规约](https://github.com/281947181/ai-cooperation-regulation/blob/5b29987ca3712f2cf0a5d58b00f77fee823f3fad/runtime.md#19-task-contract-与-acceptance-bridge)、[旧版任务模板](https://github.com/281947181/ai-cooperation-regulation/blob/5b29987ca3712f2cf0a5d58b00f77fee823f3fad/tasks/task-template.md) 和 [旧版验收模板](https://github.com/281947181/ai-cooperation-regulation/blob/5b29987ca3712f2cf0a5d58b00f77fee823f3fad/tasks/acceptance-template.md) 处理。现有验收条件继续有效，切换方式须先与用户确认并记录。历史任务和证据按原版本追溯。
-
-已签发且带原文校验值的任务，继续按 [签发时的校验规则](https://github.com/281947181/ai-cooperation-regulation/blob/68315e6617a322a40419c21f9cb3849e7db831cc/tasks/task-template.md#411-task-contract-hash-canonicalization) 核对。
